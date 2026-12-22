@@ -1,0 +1,31 @@
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+        bind:
+            $passwordResetTokenLifetime: '%password_reset_token_lifetime%'
+            $mailerFrom: '%env(MAILER_FROM)%'
+            $appBaseUrl: '%env(APP_BASE_URL)%'
+            $frontSignInPath: '%env(APP_FRONT_SIGNIN_PATH)%'
+            $frontSetPasswordPath: '%env(APP_FRONT_SET_PASSWORD_PATH)%'
+
+    App\Context\User\Infrastructure\Http\Controller\:
+        public: true
+        resource: './Infrastructure/Http/Controller/'
+        tags: ['controller.service_arguments']
+
+    App\Context\User\:
+        resource: './'
+        exclude:
+            - './Infrastructure/Http/Controller/'
+            - './user.yaml'
+
+    App\Context\User\Application\Service\UserMailerInterface:
+        alias: App\Context\User\Infrastructure\Mailer\UserMailer
+
+    App\Context\User\Infrastructure\Mailer\UserMailer:
+        arguments:
+            - '@Symfony\Component\Mailer\MailerInterface'
+
+    App\Context\User\Infrastructure\Symfony\Normalizer\UserNormalizer:
+        tags: [serializer.normalizer]

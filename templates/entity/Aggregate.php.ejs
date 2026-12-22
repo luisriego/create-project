@@ -1,0 +1,56 @@
+<?php
+
+declare(strict_types=1);
+
+namespace <%= namespace %>;
+
+use App\Shared\Domain\AggregateRoot;
+<% if (usesCollections) { -%>
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
+<% collectionRelations.forEach(function(relation) { -%>
+use <%= relation.fqcn %>;
+<% }); -%>
+<% } -%>
+use DateTime;
+use DateTimeImmutable;
+
+class <%= entityName %> extends AggregateRoot
+{
+    private string $id;
+<% valueObjects.forEach(function(vo) { -%>
+    private string $<%= vo.propertyName %>;
+<% }); -%>
+<% scalarProperties.forEach(function(prop) { -%>
+    private <%= prop.phpType %> $<%= prop.name %><% if (prop.default === 'false' || prop.default === 'null' || prop.default === "''") { %> = <%= prop.default %><% } %>;
+<% }); -%>
+<% fkProperties.forEach(function(prop) { -%>
+    private <%= prop.phpType %> $<%= prop.name %><% if (prop.default === 'false' || prop.default === 'null' || prop.default === "''") { %> = <%= prop.default %><% } %>;
+<% }); -%>
+<% collectionRelations.forEach(function(relation) { -%>
+    private Collection $<%= relation.propertyName %>;
+<% }); -%>
+
+    public function __construct(<%= constructorSignature %>)
+    {
+<% constructorBodyLines.forEach(function(line) { -%>
+        <%= line %>;
+<% }); -%>
+    }
+
+    public static function create(<%= createFactoryParams %>): self
+    {
+        return new self(<%= createFactoryArgs %>);
+    }
+
+<%= getterMethods %>
+<% if (collectionMethods) { -%>
+
+<%= collectionMethods %>
+<% } -%>
+
+    public function markAsUpdated(): void
+    {
+        $this->updatedAt = new DateTime();
+    }
+}

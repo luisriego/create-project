@@ -1,0 +1,157 @@
+#!/bin/bash
+
+UID=$(shell id -u)
+DOCKER_BE = <%= appServiceName %>
+APP = <%= appServiceName %>
+DB = <%= dbServiceName %>
+NETWORK = <%= networkName %>
+<% if (webServer === 'nginx') { -%>
+WEB = <%= nginxServiceName %>
+<% } -%>
+
+.PHONY: help check-docker install-env start start-ai stop restart build prepare run logs \
+        composer-install analyze fix phpstan ci ssh db-init-extensions db-test-setup db-sync db-migrate \
+        tests bash console schema-update db-shell php-info fix-permissions
+
+help: ## Show this help message
+	@echo 'usage: make [target]'
+	@echo
+	@echo 'targets:'
+	@egrep '^(.+)\:\ ##\ (.+)' ${MAKEFILE_LIST} | column -t -c 2 -s ':#'
+
+check-docker: ## Comprueba que Docker esté instalado y en ejecución
+	@command -v docker >/dev/null 2>&1 || { \
+		echo "❌ Docker no está instalado."; \
+		echo "   Instala: sudo apt install docker.io docker-compose-v2"; \
+		echo "   Luego:   sudo usermod -aG docker $$USER  (cierra sesión y vuelve a entrar)"; \
+		exit 1; \
+	}
+	@out=$$(docker info 2>&1); rc=$$?; \
+	if [ $$rc -ne 0 ]; then \
+		if echo "$$out" | grep -qi "permission denied"; then \
+			echo "❌ Sin permisos para usar Docker."; \
+			echo "   Ejecuta:  sudo usermod -aG docker $$USER"; \
+			echo "   Luego:    cierra sesión y vuelve a entrar  (o: newgrp docker)"; \
+		else \
+			echo "❌ Docker está instalado pero no responde."; \
+			echo "   Inicia el servicio: sudo systemctl start docker"; \
+		fi; \
+		exit 1; \
+	fi
+
+install-env: ## Copia .env.example → .env si no existe
+	@test -f .env || cp .env.example .env
+
+start: check-docker install-env ## Start the containers
+	docker network create $(NETWORK) || true
+	U_ID=${UID} docker compose up -d
+
+start-ai: check-docker install-env ## Start containers including Ollama profile
+	docker network create $(NETWORK) || true
+	U_ID=${UID} docker compose --profile ai up -d
+
+stop: ## Stop the containers
+	U_ID=${UID} docker compose stop
+
+restart: ## Restart the containers
+	$(MAKE) stop && $(MAKE) start
+
+build: check-docker install-env ## Rebuild containers and start stack
+	docker network create $(NETWORK) || true
+	U_ID=${UID} docker compose build
+	U_ID=${UID} docker compose pull $(DB) || true
+	$(MAKE) start
+<% if (database === 'pgvector' || database === 'postgres') { -%>
+	$(MAKE) db-init-extensions
+<% } -%>
+
+prepare: ## Runs backend commands
+	$(MAKE) composer-install
+
+run: ## Starts Symfony dev server in detached mode (inside container)
+	U_ID=${UID} docker exec -it --user ${UID} $(DOCKER_BE) symfony serve -d
+
+logs: ## Show Symfony logs in real time
+	U_ID=${UID} docker exec -it --user ${UID} $(DOCKER_BE) symfony server:log
+
+composer-install: fix-permissions ## Installs composer dependencies
+	U_ID=${UID} docker exec --user ${UID} $(DOCKER_BE) composer install --no-interaction
+	@$(MAKE) fix-permissions
+
+analyze: ## Run PHP-CS-Fixer dry-run
+	U_ID=${UID} docker exec --user ${UID} $(DOCKER_BE) composer analyze:standards
+
+fix: ## Apply PHP-CS-Fixer
+	U_ID=${UID} docker exec --user ${UID} $(DOCKER_BE) composer fix:standards
+
+phpstan: ## Run PHPStan static analysis
+	U_ID=${UID} docker exec --user ${UID} $(DOCKER_BE) composer analyze:phpstan
+
+ci: ## Mirror CI (standards + phpstan + tests)
+	$(MAKE) analyze
+	$(MAKE) phpstan
+	$(MAKE) tests
+
+ssh: ## bash into the app container
+	U_ID=${UID} docker exec -it --user ${UID} $(DOCKER_BE) bash
+
+bash: ssh ## Alias de ssh
+
+<% if (database === 'pgvector' || database === 'postgres') { -%>
+db-init-extensions: ## Enable pgvector on existing databases
+	@echo "Waiting for PostgreSQL..."
+	@until U_ID=${UID} docker exec $(DB) pg_isready -U app -q; do sleep 1; done
+<% if (database === 'pgvector') { -%>
+	U_ID=${UID} docker exec $(DB) psql -U app -d app -c "CREATE EXTENSION IF NOT EXISTS vector;"
+	@U_ID=${UID} docker exec $(DB) psql -U app -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname='app_test'" | grep -q 1 && \
+		U_ID=${UID} docker exec $(DB) psql -U app -d app_test -c "CREATE EXTENSION IF NOT EXISTS vector;" || true
+<% } -%>
+
+db-test-setup: ## Prepare app_test schema
+	$(MAKE) db-init-extensions
+	U_ID=${UID} docker exec --user ${UID} $(DOCKER_BE) php bin/console doctrine:database:create --if-not-exists --env=test
+<% if (database === 'pgvector') { -%>
+	U_ID=${UID} docker exec $(DB) psql -U app -d app_test -c "CREATE EXTENSION IF NOT EXISTS vector;"
+<% } -%>
+	U_ID=${UID} docker exec --user ${UID} $(DOCKER_BE) php bin/console doctrine:schema:update --force --env=test
+
+db-sync: ## Sync dev database schema with Doctrine entities
+	$(MAKE) db-init-extensions
+	U_ID=${UID} docker exec --user ${UID} $(DOCKER_BE) php bin/console doctrine:schema:update --force
+
+db-migrate: ## Apply pending Doctrine migrations
+	$(MAKE) db-init-extensions
+	U_ID=${UID} docker exec --user ${UID} $(DOCKER_BE) php bin/console doctrine:migrations:migrate --no-interaction
+
+db-shell: ## Cliente psql en el contenedor de BD
+	U_ID=${UID} docker exec -it $(DB) psql -U app -d app
+
+schema-update: db-sync ## Alias de db-sync
+
+console: ## Ejecuta bin/console (ej: make console CMD="debug:router")
+	U_ID=${UID} docker exec --user ${UID} $(DOCKER_BE) php bin/console $(CMD)
+
+tests: db-test-setup ## Run PHPUnit (prepara app_test en PostgreSQL)
+	U_ID=${UID} docker exec --user ${UID} $(DOCKER_BE) vendor/bin/phpunit -c phpunit.xml.dist
+
+<% } else { -%>
+db-shell: ## Cliente mysql en el contenedor de BD
+	U_ID=${UID} docker exec -it $(DB) mysql -uapp -ppassword app
+
+schema-update: ## Sync dev database schema with Doctrine entities
+	U_ID=${UID} docker exec --user ${UID} $(DOCKER_BE) php bin/console doctrine:schema:update --force
+
+console: ## Ejecuta bin/console (ej: make console CMD="debug:router")
+	U_ID=${UID} docker exec --user ${UID} $(DOCKER_BE) php bin/console $(CMD)
+
+tests: ## Run PHPUnit
+	U_ID=${UID} docker exec --user ${UID} $(DOCKER_BE) vendor/bin/phpunit -c phpunit.xml.dist
+
+<% } -%>
+
+php-info: ## Comprueba extensiones PHP en el contenedor
+	@echo "Extensiones PHP en $(APP):"
+	@U_ID=${UID} docker exec --user ${UID} $(APP) php -m | head -40
+
+fix-permissions: ## Asegura permisos del proyecto en el contenedor
+	@U_ID=${UID} docker exec -u root $(DOCKER_BE) chown -R ${UID}:${UID} /var/www/html 2>/dev/null || true

@@ -1,0 +1,9 @@
+# Complementos PHP instalados en docker/Dockerfile
+# Base: zip, pdo_<%= databaseDriver === 'pdo_pgsql' ? 'pgsql' : 'mysql' %>, xdebug (dev)
+<% if (phpExtensions.length) { -%>
+<% phpExtensionLabels.forEach(function(label, index) { -%>
+- <%= label %> (<%= composerPhpExtensions[index] %>)
+<% }); -%>
+<% } else { -%>
+# Sin complementos extra seleccionados
+<% } -%>

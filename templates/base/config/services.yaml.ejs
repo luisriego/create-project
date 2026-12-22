@@ -1,0 +1,103 @@
+parameters:
+    password_reset_token_lifetime: 86400
+<% if (includeUserContext) { -%>
+    avatar_uploads_path: '%kernel.project_dir%/public/uploads/avatars'
+<% } -%>
+
+<% if (includeUserContext) { -%>
+imports:
+    - { resource: '../src/Context/User/user.yaml' }
+
+<% } -%>
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+<% if (includeUserContext) { -%>
+        bind:
+            $passwordResetTokenLifetime: '%password_reset_token_lifetime%'
+            $mailerFrom: '%env(MAILER_FROM)%'
+            $appBaseUrl: '%env(APP_BASE_URL)%'
+            $frontSignInPath: '%env(APP_FRONT_SIGNIN_PATH)%'
+            $frontSetPasswordPath: '%env(APP_FRONT_SET_PASSWORD_PATH)%'
+<% } -%>
+
+    App\Context\:
+        resource: '../src/Context/'
+        exclude:
+            - '../src/Context/*/Domain/Entity/'
+            - '../src/Context/*/Infrastructure/Persistence/Entity/'
+            - '../src/Context/*/Infrastructure/Http/Controller/'
+
+    App\Shared\:
+        resource: '../src/Shared/'
+        exclude:
+            - '../src/Shared/Domain/Entity/'
+            - '../src/Shared/Infrastructure/Persistence/Entity/'
+            - '../src/Shared/Infrastructure/OpenApi/'
+
+    App\Shared\Infrastructure\OpenApi\BoundedContextRouteDescriber:
+        tags:
+            - { name: nelmio_api_doc.route_describer, priority: -300 }
+
+    App\Shared\Infrastructure\Symfony\UnwrapHandlerFailedExceptionListener:
+        tags:
+            - { name: kernel.event_listener, event: kernel.exception, method: onKernelException, priority: 200 }
+
+    App\Shared\Infrastructure\JsonTransformerExceptionListener:
+        tags:
+            - { name: kernel.event_listener, event: kernel.exception, method: onKernelException, priority: 100 }
+
+    App\Shared\Infrastructure\RequestArgumentResolver:
+        tags:
+            - { name: controller.argument_value_resolver, priority: 50 }
+
+    App\Shared\Domain\Clock: '@App\Shared\Infrastructure\SystemClock'
+
+    _instanceof:
+        App\Shared\Domain\Event\EventSubscriber:
+            tags: [ 'app.event_subscriber' ]
+
+        App\Shared\Application\QueryHandler:
+            tags: [{ name: 'messenger.message_handler', bus: 'query.bus' }]
+
+        App\Shared\Application\CommandHandler:
+            tags: [{ name: 'messenger.message_handler', bus: 'command.bus' }]
+
+    App\Shared\Domain\Event\EventBus:
+        alias: App\Shared\Infrastructure\InMemorySymfonyEventBus
+
+    App\Shared\Infrastructure\InMemorySymfonyEventBus:
+        arguments:
+            $subscribers: !tagged_iterator app.event_subscriber
+
+<% if (includeUserContext) { -%>
+    App\Security\JWTCreatedListener:
+        tags:
+            - { name: kernel.event_listener, event: lexik_jwt_authentication.on_jwt_created, method: onJWTCreated }
+
+    App\Context\User\Application\UseCase\Registration\RegisterUserCommandHandler:
+        tags: ['messenger.message_handler']
+
+    App\Context\User\Application\UseCase\Activation\ActivateUserCommandHandler:
+        tags: ['messenger.message_handler']
+
+    App\Context\User\Application\UseCase\ChangePassword\ChangePasswordCommandHandler:
+        tags: ['messenger.message_handler']
+
+    App\Context\User\Application\UseCase\Update\UpdateUserCommandHandler:
+        tags: [{ name: 'messenger.message_handler', bus: 'command.bus' }]
+
+    App\Context\User\Application\UseCase\AddAvatar\AddAvatarCommandHandler:
+        bind:
+            $uploadsPath: '%avatar_uploads_path%'
+
+<% } -%>
+<% if (includeOllamaVolume) { -%>
+    App\Shared\Application\TextGeneratorInterface:
+        class: App\Shared\Infrastructure\Ollama\OllamaTextGenerator
+        arguments:
+            $ollamaHost: '%env(OLLAMA_HOST)%'
+            $logger: '@logger'
+
+<% } -%>

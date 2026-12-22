@@ -1,0 +1,116 @@
+{
+  "name": "<%= projectName %>/api",
+  "type": "project",
+  "license": "proprietary",
+  "minimum-stability": "stable",
+  "prefer-stable": true,
+  "require": {
+    "php": ">=<%= phpVersion %>.0",
+    "ext-ctype": "*",
+    "ext-fileinfo": "*",
+    "ext-iconv": "*",
+<% composerPhpExtensions.forEach(function(ext) { -%>
+    "<%= ext %>": "*",
+<% }); -%>
+    "doctrine/dbal": "^3",
+    "doctrine/doctrine-bundle": "^2.14",
+    "doctrine/doctrine-migrations-bundle": "^3.4",
+    "doctrine/orm": "^3.3",
+    "guzzlehttp/guzzle": "^7.10",
+<% if (includeUserContext) { -%>
+    "lexik/jwt-authentication-bundle": "^3.1",
+<% } -%>
+    "nelmio/api-doc-bundle": "^5.9",
+    "nelmio/cors-bundle": "^2.5",
+    "phpdocumentor/reflection-docblock": "^5.6",
+    "phpstan/phpdoc-parser": "^2.1",
+    "symfony/asset": "6.4.*",
+    "symfony/console": "6.4.*",
+    "symfony/doctrine-messenger": "6.4.*",
+    "symfony/dotenv": "6.4.*",
+    "symfony/expression-language": "6.4.*",
+    "symfony/flex": "^2",
+    "symfony/framework-bundle": "6.4.*",
+    "symfony/mailer": "6.4.*",
+    "symfony/messenger": "6.4.*",
+    "symfony/monolog-bundle": "^3.10",
+    "symfony/property-access": "6.4.*",
+    "symfony/property-info": "6.4.*",
+    "symfony/runtime": "6.4.*",
+    "symfony/security-bundle": "6.4.*",
+    "symfony/serializer": "6.4.*",
+    "symfony/twig-bundle": "6.4.*",
+    "symfony/uid": "6.4.*",
+    "symfony/validator": "6.4.*",
+    "symfony/yaml": "6.4.*"
+  },
+  "require-dev": {
+    "dama/doctrine-test-bundle": "^8.4",
+    "phpstan/phpstan": "^2.1",
+    "phpstan/phpstan-doctrine": "^2.0",
+    "phpstan/phpstan-symfony": "^2.0",
+    "phpunit/phpunit": "^12.2",
+    "symfony/browser-kit": "6.4.*",
+    "symfony/css-selector": "6.4.*",
+    "symfony/string": "6.4.*"
+  },
+  "config": {
+    "allow-plugins": {
+      "php-http/discovery": true,
+      "symfony/flex": true,
+      "symfony/runtime": true
+    },
+    "sort-packages": true
+  },
+  "autoload": {
+    "psr-4": {
+      "App\\": "src/"
+    }
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "App\\Tests\\": "tests/"
+    }
+  },
+  "replace": {
+    "symfony/polyfill-ctype": "*",
+    "symfony/polyfill-iconv": "*",
+    "symfony/polyfill-php72": "*",
+    "symfony/polyfill-php73": "*",
+    "symfony/polyfill-php74": "*",
+    "symfony/polyfill-php80": "*",
+    "symfony/polyfill-php81": "*",
+    "symfony/polyfill-php82": "*",
+    "symfony/polyfill-php83": "*"
+  },
+  "scripts": {
+    "auto-scripts": {
+      "cache:clear": "symfony-cmd",
+      "assets:install %PUBLIC_DIR%": "symfony-cmd"
+    },
+    "post-install-cmd": ["@auto-scripts"],
+    "post-update-cmd": ["@auto-scripts"],
+    "analyze:standards": [
+      "php tools/php-cs-fixer/vendor/bin/php-cs-fixer fix --config=.php-cs-fixer.dist.php src tests --dry-run --verbose --show-progress=dots"
+    ],
+    "fix:standards": [
+      "php tools/php-cs-fixer/vendor/bin/php-cs-fixer fix --config=.php-cs-fixer.dist.php src tests --verbose --show-progress=dots"
+    ],
+    "analyze:phpstan": [
+      "vendor/bin/phpstan analyse -c phpstan.neon.dist --memory-limit=512M"
+    ],
+    "test": [
+      "vendor/bin/phpunit -c phpunit.xml.dist"
+    ]
+  },
+  "conflict": {
+    "symfony/symfony": "*"
+  },
+  "extra": {
+    "symfony": {
+      "allow-contrib": true,
+      "require": "6.4.*",
+      "docker": false
+    }
+  }
+}

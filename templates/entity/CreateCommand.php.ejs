@@ -1,0 +1,25 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Context\<%= contextName %>\Application\UseCase\Create<%= entityName %>;
+
+use App\Shared\Application\Command;
+
+final readonly class Create<%= entityName %>Command implements Command
+{
+    public function __construct(
+<% commandFields.forEach(function(field, index) { -%>
+        private <%= field.declaredType %> $<%= field.name %><%= index < commandFields.length - 1 ? ',' : '' %>
+
+<% }); -%>
+    ) {}
+
+<% commandFields.forEach(function(field) { -%>
+    public function <%= field.name %>(): <%= field.getterReturn %>
+    {
+        return $this-><%= field.name %>;
+    }
+
+<% }); -%>
+}

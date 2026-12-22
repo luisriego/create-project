@@ -1,0 +1,41 @@
+---
+description: Visión, estrategia y roadmap de create-symfony-api — leer antes de cualquier cambio
+alwaysApply: true
+---
+
+# create-symfony-api — Contexto obligatorio
+
+Consulta `docs/VISION.md` para el documento completo.
+
+## Regla crítica
+
+**La arquitectura es la convención, el dominio es del usuario.** El scaffold genera infra y la forma del bounded context; nunca contenido de negocio.
+
+CLI que elimina fricción al crear APIs Symfony con arquitectura Hexagonal/DDD. Un comando genera el proyecto completo; el usuario define sus contextos y entidades.
+
+## Meta
+
+Un comando → proyecto 100% funcional, Docker listo, versiones elegidas por el usuario.
+
+## Estrategia (Scaffolding + EJS)
+
+- **Input**: preguntas interactivas (Commander + Inquirer) → `ProjectConfig`
+- **Engine**: plantillas en `templates/` procesadas con EJS
+- **Output**: carpeta nueva + post-generación (docker compose, composer install)
+
+No generar Symfony desde cero en código TypeScript. Todo sale de `templates/`.
+
+## Roadmap
+
+| Fase | Estado | Qué |
+|------|--------|-----|
+| 1 | ✅ | Motor de preguntas (`src/index.ts`) |
+| 2 | ✅ | Plantillas de infra (`templates/base`, `templates/optional`) |
+| 3 | ⚠️ | Generador de contextos (`create-entity`) |
+| 4 | ⏳ | Post-generación (docker compose, composer) |
+
+## Al implementar
+
+- Respetar `ProjectConfig` tipado
+- Archivos `.ejs` en plantillas → salida sin `.ejs`
+- Mantener la arquitectura hexagonal intacta en plantillas

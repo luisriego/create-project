@@ -1,0 +1,23 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Context\<%= contextName %>\Application\UseCase\Create<%= entityName %>;
+
+use <%= namespace %>\<%= entityName %>;
+use <%= namespace %>\<%= entityName %>Repository;
+<% creatorValueObjectClasses.forEach(function(className) { -%>
+use <%= namespace %>\<%= className %>;
+<% }); -%>
+
+final readonly class <%= entityName %>Creator
+{
+    public function __construct(private <%= entityName %>Repository $repository) {}
+
+    public function __invoke(<%= createFactoryParams %>): void
+    {
+        $entity = <%= entityName %>::create(<%= creatorForwardArgs %>);
+
+        $this->repository->save($entity);
+    }
+}

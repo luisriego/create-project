@@ -1,0 +1,25 @@
+nelmio_api_doc:
+    documentation:
+        info:
+            title: <%= projectName %> API
+            description: API documentation for <%= projectName %>
+            version: 1.0.0
+        components:
+            securitySchemes:
+                bearerAuth:
+                    type: http
+                    scheme: bearer
+                    bearerFormat: JWT
+                    description: JWT token obtained from POST /api/v1/login_check
+        security:
+            - bearerAuth: []
+        tags:
+            - name: Authentication
+              description: Login and token issuance
+            - name: Users
+              description: User registration, profile and password management
+            - name: Internal
+              description: Internal or uncategorized endpoints
+    areas:
+        path_patterns:
+            - ^/api/v1(?!/doc$)

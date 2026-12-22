@@ -1,0 +1,27 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Context\<%= contextName %>\Infrastructure\Http\Dto;
+
+use App\Shared\Domain\Exception\InvalidArgumentException;
+use App\Shared\Infrastructure\RequestDto;
+use Symfony\Component\HttpFoundation\Request;
+
+use function is_string;
+
+final readonly class Create<%= entityName %>RequestDto implements RequestDto
+{
+<% commandFields.forEach(function(field) { -%>
+    public <%= field.getterReturn %> $<%= field.name %>;
+<% }); -%>
+
+    public function __construct(Request $request)
+    {
+<% dtoValidations.forEach(function(item) { -%>
+        $<%= item.name %> = $request->request->get('<%= item.name %>');
+        <%= item.validation %>
+
+<% }); -%>
+    }
+}

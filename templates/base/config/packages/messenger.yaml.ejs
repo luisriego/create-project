@@ -1,0 +1,27 @@
+framework:
+    messenger:
+        default_bus: command.bus
+        buses:
+            command.bus:
+                middleware:
+                    - doctrine_transaction
+            query.bus: ~
+            event.bus:
+                default_middleware: allow_no_handlers
+
+        failure_transport: failed
+
+        transports:
+            sync: 'sync://'
+            async: 'sync://'
+            failed: 'doctrine://default?queue_name=failed'
+
+        routing:
+            'App\Shared\Application\AsyncMessage': async
+<% if (includeUserContext) { -%>
+            'App\Context\User\Application\UseCase\Registration\RegisterUserCommand': sync
+            'App\Context\User\Application\UseCase\Activation\ActivateUserCommand': sync
+            'App\Context\User\Application\UseCase\ChangePassword\ChangePasswordCommand': sync
+            'App\Context\User\Application\UseCase\Update\UpdateUserCommand': sync
+            'App\Context\User\Application\UseCase\AddAvatar\AddAvatarCommand': sync
+<% } -%>

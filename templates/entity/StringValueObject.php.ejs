@@ -1,0 +1,35 @@
+<?php
+
+declare(strict_types=1);
+
+namespace <%= namespace %>;
+
+use App\Shared\Domain\Exception\InvalidArgumentException;
+use App\Shared\Domain\ValueObject\StringValueObject;
+
+use function mb_strlen;
+use function sprintf;
+
+final readonly class <%= className %> extends StringValueObject
+{
+    public function __construct(string $value)
+    {
+        $this->ensureIsValid($value);
+        parent::__construct($value);
+    }
+
+    private function ensureIsValid(string $value): void
+    {
+        $length = mb_strlen($value);
+
+        if ($length < 1) {
+            throw new InvalidArgumentException('The <%= propertyName %> must not be empty.');
+        }
+
+        if ($length > <%= maxLength %>) {
+            throw new InvalidArgumentException(
+                sprintf('The <%= propertyName %> must not exceed %d characters', <%= maxLength %>),
+            );
+        }
+    }
+}

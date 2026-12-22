@@ -1,0 +1,4 @@
+# Carga rutas de todos los contextos que sigan el patrón
+context_routes:
+    resource: '../src/Context/*/Infrastructure/Http/routes.yaml'
+    type: glob

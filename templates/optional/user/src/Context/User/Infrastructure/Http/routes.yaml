@@ -1,0 +1,65 @@
+user_health_check:
+    path: /api/v1/users/health-check
+    controller: App\Context\User\Infrastructure\Http\Controller\HealthCheckController
+    methods: ['GET']
+
+user_register:
+    path: /api/v1/users/register
+    controller: App\Context\User\Infrastructure\Http\Controller\RegisterController
+    methods: ['POST']
+
+api_login_check:
+    path: /api/v1/login_check
+    controller: App\Context\User\Infrastructure\Http\Controller\LoginController
+    methods: ['POST']
+
+user_activate:
+    path: /api/v1/users/activate/{userId}/{token}
+    controller: App\Context\User\Infrastructure\Http\Controller\ActivateUserController
+    methods: ['GET']
+
+user_confirmation_resend:
+    path: /api/v1/users/confirmation-resend
+    controller: App\Context\User\Infrastructure\Http\Controller\ResendConfirmationEmailController
+    methods: ['POST']
+
+user_change_password:
+    path: /api/v1/users/change-password
+    controller: App\Context\User\Infrastructure\Http\Controller\ChangePasswordController
+    methods: ['PATCH']
+
+user_update:
+    path: /api/v1/users/{id}
+    controller: App\Context\User\Infrastructure\Http\Controller\UpdateUserController
+    methods: ['PUT']
+    requirements:
+        id: '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
+
+user_find:
+    path: /api/v1/users/{id}
+    controller: App\Context\User\Infrastructure\Http\Controller\FindUserController
+    methods: ['GET']
+    requirements:
+        id: '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
+
+user_find_all:
+    path: /api/v1/users
+    controller: App\Context\User\Infrastructure\Http\Controller\FindUsersController
+    methods: ['GET']
+
+user_upload_avatar:
+    path: /api/v1/users/{id}/avatar
+    controller: App\Context\User\Infrastructure\Http\Controller\UploadAvatarController
+    methods: ['POST']
+    requirements:
+        id: '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
+
+user_password_reset_request:
+    path: /api/v1/users/password-reset-request
+    controller: App\Context\User\Infrastructure\Http\Controller\PasswordResetRequestController
+    methods: ['POST']
+
+user_password_reset:
+    path: /api/v1/users/{userId}/password-reset/{token}
+    controller: App\Context\User\Infrastructure\Http\Controller\ResetPasswordController
+    methods: ['POST']

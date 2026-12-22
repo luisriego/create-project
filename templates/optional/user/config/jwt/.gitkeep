@@ -1,0 +1,1 @@
+# JWT keys are generated on first container start (see docker/docker-entrypoint.sh)

@@ -1,0 +1,44 @@
+# AGENTS.md — <%= projectName %>
+
+Instrucciones para agentes de IA (Cursor, Claude, Copilot, Codex…) que trabajen en este repositorio.
+
+## Arquitectura: hexagonal (DDD) — obligatoria
+
+Este proyecto usa **Symfony + Hexagonal/DDD con bounded contexts**. Las reglas completas, con
+ejemplos de código y checklist, están en:
+
+**[`docs/HEXAGONAL-STRICT.md`](docs/HEXAGONAL-STRICT.md) — léelo antes de escribir o modificar PHP.**
+
+En este repo esas reglas están **siempre activas**; no hace falta que el usuario las pida.
+
+## Resumen mínimo (el detalle está en el documento)
+
+- Regla de dependencia: `Infrastructure → Application → Domain`. `Domain/` nunca importa Doctrine ni Symfony.
+- Un bounded context por carpeta en `src/Context/{Context}/` con `Domain/`, `Application/`, `Infrastructure/`.
+- El aggregate extiende `App\Shared\Domain\AggregateRoot`, no es `final`, getters sin prefijo `get`.
+- `id`, `isActive`, `createdAt` y `updatedAt` ya existen en todo aggregate: **no los declares otra vez**.
+- Mapeo Doctrine en `.orm.xml`, nunca con atributos en las clases de dominio.
+- Dinero en `int` de unidades menores (`unitPriceCents`), nunca `float`.
+- Claves foráneas entre contextos: UUID escalar `string(36)` llamado `{otra}Id`.
+- Crear recurso = `PUT /api/v1/{recurso-kebab-plural}/create`.
+
+## Comandos
+
+```bash
+make start      # levantar contenedores
+make prepare    # composer install (requiere contenedores arrancados)
+make db-sync    # doctrine:schema-update --force
+make ci         # php-cs-fixer + phpstan + phpunit
+make ssh        # bash dentro del contenedor PHP
+```
+
+## Añadir un contexto nuevo
+
+Preferible usar el generador en lugar de escribir el árbol a mano:
+
+```bash
+create-symfony-api create-entity NombreEntidad
+```
+
+Si lo haces a mano, sigue `docs/HEXAGONAL-STRICT.md` al pie de la letra y recuerda parchear
+`config/services.yaml` (import del `{context}.yaml`) y `config/packages/doctrine.yaml` (bloque de mapping).

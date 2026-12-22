@@ -1,0 +1,42 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Context\<%= contextName %>\Infrastructure\Http\Controller;
+
+use App\Context\<%= contextName %>\Application\UseCase\Create<%= entityName %>\Create<%= entityName %>Command;
+use App\Context\<%= contextName %>\Application\UseCase\Create<%= entityName %>\Create<%= entityName %>CommandHandler;
+use App\Context\<%= contextName %>\Infrastructure\Http\Dto\Create<%= entityName %>RequestDto;
+use OpenApi\Attributes as OA;
+use Symfony\Component\HttpFoundation\Response;
+
+#[OA\Put(
+    path: '<%= routeCreatePath %>',
+    summary: 'Create <%= entityName %>',
+    tags: ['<%= apiTag %>'],
+    security: [['bearerAuth' => []]],
+    responses: [
+        new OA\Response(response: 201, description: '<%= entityName %> created.'),
+        new OA\Response(response: 400, description: 'Validation error.'),
+    ],
+)]
+final readonly class <%= entityName %>CreatorPutController
+{
+    public function __construct(
+        private Create<%= entityName %>CommandHandler $commandHandler,
+    ) {}
+
+    public function __invoke(Create<%= entityName %>RequestDto $requestDto): Response
+    {
+        $command = new Create<%= entityName %>Command(
+<% commandFields.forEach(function(field, index) { -%>
+            $requestDto-><%= field.name %><%= index < commandFields.length - 1 ? ',' : '' %>
+
+<% }); -%>
+        );
+
+        $this->commandHandler->__invoke($command);
+
+        return new Response('', Response::HTTP_CREATED);
+    }
+}

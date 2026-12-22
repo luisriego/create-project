@@ -1,0 +1,59 @@
+{
+  "name": "create-symfony-api",
+  "version": "1.0.0",
+  "description": "CLI para generar proyectos Symfony modulares con arquitectura hexagonal (DDD)",
+  "main": "dist/index.js",
+  "bin": {
+    "create-symfony-api": "./bin/create-symfony-api.mjs"
+  },
+  "scripts": {
+    "dev": "tsx src/index.ts",
+    "dev:watch": "tsx watch src/index.ts",
+    "start": "tsx src/index.ts",
+    "build": "tsc",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build"
+  },
+  "keywords": [
+    "symfony",
+    "php",
+    "cli",
+    "scaffold",
+    "generator",
+    "hexagonal-architecture",
+    "ddd",
+    "api"
+  ],
+  "author": "luisriego",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+ssh://git@github.com/luisriego/create-project.git"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "files": [
+    "bin",
+    "dist",
+    "templates",
+    "prompts",
+    "README.md"
+  ],
+  "type": "module",
+  "dependencies": {
+    "@inquirer/prompts": "^8.5.2",
+    "commander": "^15.0.0",
+    "ejs": "^6.0.1",
+    "fs-extra": "^11.3.5"
+  },
+  "devDependencies": {
+    "@types/ejs": "^3.1.5",
+    "@types/fs-extra": "^11.0.4",
+    "@types/node": "^25.9.2",
+    "tsx": "^4.22.4",
+    "typescript": "7.0.1-rc",
+    "vitest": "^4.1.8"
+  }
+}

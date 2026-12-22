@@ -1,38 +1,35 @@
-# create-project
-# create-matisse-api
+# create-symfony-api
 
-An interactive CLI for scaffolding Symfony APIs with the Matisse hexagonal architecture.
+An interactive CLI for scaffolding professional, modular Symfony projects with a hexagonal (DDD) architecture.
 
-The goal is to remove the repetitive work of cloning a reference repository, deleting example business code, and updating framework and infrastructure settings. This CLI generates infrastructure from templates and bounded-context patterns, while leaving the application domain for you to define.
-
-> Matisse.Api.Sf is an architecture reference, not a package or a domain implementation to copy into every project.
+The goal is to remove the repetitive setup work when starting a new API: the CLI generates infrastructure from templates and bounded-context patterns, while leaving the application domain for you to define.
 
 ## Features
 
 - Interactive project creation with Commander and Inquirer
-- Symfony infrastructure based on Matisse conventions
+- Symfony infrastructure with hexagonal/DDD conventions
 - PHP 8.3 or 8.4
 - PostgreSQL, PostgreSQL with pgvector, or MySQL
 - Apache or Nginx
 - Optional Caddy HTTPS reverse proxy
 - Optional PHP extensions
-- Optional generic application auth module
+- Optional generic application auth module (JWT)
 - Hexagonal bounded-context generation
 - Create-use-case, Doctrine repository, XML mapping, routes, and Symfony configuration updates
 - Optional Ollama suggestions for entity fields
 
 ## Architecture principle
 
-Matisse provides the infrastructure and the shape of a bounded context. It does not provide reusable business domain code for this CLI.
+The CLI provides the infrastructure and the shape of a bounded context. It never provides business domain code: the scaffold ships empty.
 
 | Area | How it is handled |
 | --- | --- |
-| Shared infrastructure | Adapted into project templates |
+| Shared infrastructure | Generated into project templates |
 | Docker, Symfony config, and Makefile | Generated and parameterized |
-| Bounded-context structure | Recreated from Matisse's common pattern |
+| Bounded-context structure | Recreated from the common hexagonal pattern |
 | Business domain | Created from your entity and field choices |
 
-The project name and fields you choose are used to generate a new implementation. Existing Matisse contexts such as Account, User, Expense, Gas, and Slip are examples for understanding the pattern, not copied into the new application.
+The project name and fields you choose are used to generate a new implementation. The domain is yours to define — the CLI only ever generates the pattern, never domain content.
 
 ## Generated bounded-context structure
 
@@ -57,7 +54,7 @@ src/Context/{Context}/
 
 For CLI development:
 
-- Node.js
+- Node.js >= 20
 - npm
 - TypeScript 7.0.1-rc, installed from the project dependencies
 
@@ -70,27 +67,30 @@ For a generated project:
 
 ## Installation
 
-Clone this repository and install the CLI locally:
+Run without installing:
 
 ```bash
-git clone https://github.com/luisriego/create-project.git
+npm create symfony-api my-api
+```
+
+Or clone this repository and install the CLI locally:
+
+```bash
+git clone git@github.com:luisriego/create-project.git
 cd create-project
 npm install
 npm run build
 npm link
 ```
 
-This exposes both executable names:
-
-- `create-matisse-api`
-- `create-project`
+This exposes the `create-symfony-api` executable.
 
 ## Create a project
 
 Run the CLI with a new project name:
 
 ```bash
-create-matisse-api my-api
+create-symfony-api my-api
 ```
 
 The CLI asks for:
@@ -117,7 +117,7 @@ The generated environment uses the project-specific Docker service names and exp
 Run this command inside an existing generated Symfony project:
 
 ```bash
-create-matisse-api create-entity Product
+create-symfony-api create-entity Product
 ```
 
 The interactive flow asks for:
@@ -176,7 +176,7 @@ When Ollama is available, the entity flow can suggest fields and types. The defa
 Override the host or model for a command:
 
 ```bash
-create-matisse-api create-entity Product \
+create-symfony-api create-entity Product \
   --ollama-host http://localhost:11434 \
   --ollama-model qwen2.5-coder:7b
 ```
@@ -184,7 +184,7 @@ create-matisse-api create-entity Product \
 Disable Ollama suggestions:
 
 ```bash
-create-matisse-api create-entity Product --no-ollama
+create-symfony-api create-entity Product --no-ollama
 ```
 
 Environment variables are also supported:
@@ -211,12 +211,10 @@ export CREATE_PROJECT_OLLAMA_TIMEOUT_MS=120000
 │   ├── entity/              # Hexagonal context templates
 │   └── optional/            # Caddy, Nginx, pgvector, and auth modules
 ├── docs/
-│   ├── VISION.md
-│   └── REFERENCE.md
+│   └── VISION.md
 ├── prompts/
 ├── bin/
-│   └── create-matisse-api.mjs
-├── scripts/
+│   └── create-symfony-api.mjs
 ├── package.json
 └── tsconfig.json
 ```
@@ -249,25 +247,22 @@ Available scripts:
 ## Documentation
 
 - [Vision and roadmap](docs/VISION.md)
-- [Architecture reference](docs/REFERENCE.md)
 - [AI and repository instructions](AGENTS.md)
-
-## Matisse reference
-
-- GitHub: <https://github.com/luisriego/Matisse.Api.Sf>
-
-Before changing templates or context generators, read the real Matisse implementation and its conventions. Account, User, Income, Expense, Gas, Slip, and other contexts are examples of the shared pattern, not source code to copy directly.
 
 ## Current status
 
 | Area | Status |
 | --- | --- |
 | Interactive project CLI | Implemented |
-| Base Symfony and Docker templates | Partial |
+| Base Symfony and Docker templates | Implemented |
 | Create bounded-context use case | Implemented |
 | Doctrine repository and mapping | Implemented |
 | Symfony service and route patches | Implemented |
-| Optional auth module | Present, but currently based on an older domain implementation |
+| Optional JWT auth module | Implemented (generic) |
 | Find and Update use cases | Planned |
 | Domain events and normalizers | Planned |
 | Automatic post-generation start step | Planned |
+
+## License
+
+MIT

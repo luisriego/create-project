@@ -1,0 +1,22 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Context\<%= contextName %>\Application\UseCase\Create<%= entityName %>;
+
+use App\Shared\Application\CommandHandler;
+<% creatorValueObjectClasses.forEach(function(className) { -%>
+use <%= namespace %>\<%= className %>;
+<% }); -%>
+
+final readonly class Create<%= entityName %>CommandHandler implements CommandHandler
+{
+    public function __construct(private <%= entityName %>Creator $creator) {}
+
+    public function __invoke(Create<%= entityName %>Command $command): void
+    {
+        $this->creator->__invoke(
+            <%= creatorInvokeArgs %>
+        );
+    }
+}

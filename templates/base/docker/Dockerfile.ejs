@@ -1,0 +1,106 @@
+# ─────────────────────────────────────────────────────────────
+# Stage 1: base — shared system dependencies
+# ─────────────────────────────────────────────────────────────
+<% if (webServer === 'apache') { -%>
+FROM php:<%= phpVersion %>-apache AS base
+<% } else { -%>
+FROM php:<%= phpVersion %>-fpm AS base
+<% } -%>
+
+ARG UID
+
+RUN adduser -u ${UID} --disabled-password --gecos "" appuser \
+    && mkdir /home/appuser/.ssh \
+    && chown -R appuser:appuser /home/appuser/ \
+    && echo "StrictHostKeyChecking no" >> /home/appuser/.ssh/config
+
+RUN echo "alias sf=bin/console" >> /home/appuser/.bashrc \
+    && echo "alias fix='composer fix\:standards'" >> /home/appuser/.bashrc \
+    && echo "alias analyze='composer analyze\:standards'" >> /home/appuser/.bashrc \
+    && echo "alias vv='bin/console messenger:consume async -vv'" >> /home/appuser/.bashrc
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        git acl openssl openssh-client wget zip dos2unix \
+        libpng-dev zlib1g-dev libzip-dev libxml2-dev libicu-dev \
+<% if (databaseDriver === 'pdo_pgsql') { -%>
+        libpq-dev \
+<% } else { -%>
+        default-mysql-client \
+<% } -%>
+<% if (phpExtraAptPackages.length) { -%>
+<% phpExtraAptPackages.forEach(function(pkg) { -%>
+        <%= pkg %> \
+<% }); -%>
+<% } -%>
+    && docker-php-ext-install intl pdo zip \
+<% if (databaseDriver === 'pdo_pgsql') { -%>
+        pdo_pgsql \
+<% } else { -%>
+        pdo_mysql \
+<% } -%>
+<% if (phpConfigureCommands.length) { -%>
+<% phpConfigureCommands.forEach(function(cmd) { -%>
+    && <%= cmd %> \
+<% }); -%>
+<% } -%>
+<% if (phpExtInstallList.length) { -%>
+    && docker-php-ext-install <%= phpExtInstallList.join(' ') %> \
+<% } -%>
+    && rm -rf /var/lib/apt/lists/*
+
+<% if (phpPeclExtensions.length) { -%>
+RUN pecl channel-update pecl.php.net \
+    && pecl install -f <%= phpPeclExtensions.join(' ') %> \
+    && docker-php-ext-enable <%= phpPeclExtensions.join(' ') %>
+<% } -%>
+
+RUN curl https://getcomposer.org/composer.phar -o /usr/bin/composer && chmod +x /usr/bin/composer \
+    && composer self-update
+
+RUN curl -1sLf 'https://dl.cloudsmith.io/public/symfony/stable/setup.deb.sh' | bash \
+    && apt-get install -y --no-install-recommends symfony-cli \
+    && rm -rf /var/lib/apt/lists/*
+
+<% if (webServer === 'apache') { -%>
+COPY ./default.conf /etc/apache2/sites-available/default.conf
+RUN echo "ServerName localhost" >> /etc/apache2/apache2.conf \
+    && a2enmod rewrite \
+    && a2dissite 000-default \
+    && a2ensite default
+<% } -%>
+
+RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
+
+RUN mkdir -p /var/www/html
+WORKDIR /var/www/html
+
+# ─────────────────────────────────────────────────────────────
+# Stage 2: development — Xdebug + APCu
+# ─────────────────────────────────────────────────────────────
+FROM base AS development
+
+RUN pecl channel-update pecl.php.net \
+    && pecl install -f xdebug-3.3.1 \
+    && pecl install -f apcu \
+    && docker-php-ext-enable xdebug apcu
+
+RUN echo "alias test='bin/phpunit --colors=always'" >> /home/appuser/.bashrc
+
+COPY xdebug.ini /usr/local/etc/php/conf.d/xdebug.ini
+COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+RUN dos2unix /usr/local/bin/docker-entrypoint.sh \
+    && chmod +x /usr/local/bin/docker-entrypoint.sh \
+    && mv "$PHP_INI_DIR/php.ini-development" "$PHP_INI_DIR/php.ini"
+
+ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]
+<% if (webServer === 'apache') { -%>
+CMD ["apache2-foreground"]
+<% } else { -%>
+CMD ["php-fpm"]
+<% } -%>
+
+# ─────────────────────────────────────────────────────────────
+# Stage 3: production
+# ─────────────────────────────────────────────────────────────
+FROM base AS production

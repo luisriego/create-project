@@ -1,0 +1,9 @@
+<%= contextYamlFile.replace('.yaml', '') %>_health_check:
+    path: <%= routeHealthPath %>
+    controller: App\Context\<%= contextName %>\Infrastructure\Http\Controller\HealthCheckController
+    methods: ['GET']
+
+<%= contextYamlFile.replace('.yaml', '') %>_create:
+    path: <%= routeCreatePath %>
+    controller: App\Context\<%= contextName %>\Infrastructure\Http\Controller\<%= entityName %>CreatorPutController
+    methods: ['PUT']

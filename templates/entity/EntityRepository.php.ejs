@@ -1,0 +1,17 @@
+<?php
+
+declare(strict_types=1);
+
+namespace <%= namespace %>;
+
+interface <%= entityName %>Repository
+{
+    public function save(<%= entityName %> $<%= camelEntityName %>, bool $flush = true): void;
+
+    public function findOneByIdOrFail(string $id): <%= entityName %>;
+
+    /**
+     * @return <%= entityName %>[]
+     */
+    public function findAll(): array;
+}

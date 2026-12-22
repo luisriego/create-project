@@ -1,0 +1,56 @@
+<% if (includeUserContext) { -%>
+security:
+    password_hashers:
+        App\Context\User\Domain\User:
+            algorithm: auto
+    providers:
+        user_provider:
+            id: App\Shared\Infrastructure\Security\Core\User\UserProvider
+    firewalls:
+        login:
+            pattern: ^/api/v1/login_check
+            stateless: true
+            user_checker: App\Context\User\Infrastructure\Security\UserIsActiveChecker
+            json_login:
+                check_path: /api/v1/login_check
+                failure_handler: lexik_jwt_authentication.handler.authentication_failure
+                username_path: email
+
+        api:
+            pattern: ^/api
+            stateless: true
+            user_checker: App\Context\User\Infrastructure\Security\UserIsActiveChecker
+            jwt: ~
+
+    role_hierarchy:
+        ROLE_SUPER_ADMIN: [ ROLE_ADMIN, ROLE_ALLOWED_TO_SWITCH ]
+
+    access_control:
+        - { path: ^/.*/health-check,                        roles: PUBLIC_ACCESS }
+        - { path: ^/api/v1/doc,                             roles: PUBLIC_ACCESS }
+        - { path: ^/api/v1/login_check,                     roles: PUBLIC_ACCESS }
+        - { path: ^/api/v1/users/register,                  roles: PUBLIC_ACCESS }
+        - { path: ^/api/v1/users/activate,                  roles: PUBLIC_ACCESS }
+        - { path: ^/api/v1/users/confirmation-resend,      roles: PUBLIC_ACCESS }
+        - { path: ^/api/v1/users/password-reset-request,    roles: PUBLIC_ACCESS }
+        - { path: ^/api/v1/users/.*/password-reset,         roles: PUBLIC_ACCESS }
+        - { path: ^/api, methods: [POST, PUT, PATCH, DELETE], roles: ROLE_ADMIN }
+        - { path: ^/api,                                    roles: ROLE_USER }
+
+when@test:
+    security:
+        password_hashers:
+            Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface:
+                algorithm: auto
+                cost: 4
+                time_cost: 3
+                memory_cost: 10
+<% } else { -%>
+security:
+    firewalls:
+        dev:
+            pattern: ^/(_profiler|_wdt|assets|build)/
+            security: false
+        main:
+            lazy: true
+<% } -%>

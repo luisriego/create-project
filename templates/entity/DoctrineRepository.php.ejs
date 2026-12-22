@@ -1,0 +1,44 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Context\<%= contextName %>\Infrastructure\Persistence\Doctrine;
+
+use <%= namespace %>\<%= entityName %>;
+use <%= namespace %>\<%= entityName %>Repository;
+use App\Shared\Domain\Exception\ResourceNotFoundException;
+use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\Persistence\ManagerRegistry;
+use Symfony\Component\DependencyInjection\Attribute\AsAlias;
+
+#[AsAlias(<%= entityName %>Repository::class)]
+final class Doctrine<%= entityName %>Repository extends ServiceEntityRepository implements <%= entityName %>Repository
+{
+    public function __construct(ManagerRegistry $registry)
+    {
+        parent::__construct($registry, <%= entityName %>::class);
+    }
+
+    public function save(<%= entityName %> $<%= camelEntityName %>, bool $flush = true): void
+    {
+        $this->getEntityManager()->persist($<%= camelEntityName %>);
+
+        if ($flush) {
+            $this->getEntityManager()->flush();
+        }
+    }
+
+    public function findOneByIdOrFail(string $id): <%= entityName %>
+    {
+        if (null === $entity = $this->findOneBy(['id' => $id])) {
+            throw ResourceNotFoundException::createFromClassAndId(<%= entityName %>::class, $id);
+        }
+
+        return $entity;
+    }
+
+    public function findAll(): array
+    {
+        return $this->findBy([]);
+    }
+}
