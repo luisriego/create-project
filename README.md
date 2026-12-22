@@ -16,7 +16,7 @@ The goal is to remove the repetitive setup work when starting a new API: the CLI
 - Optional generic application auth module (JWT)
 - Hexagonal bounded-context generation
 - Create-use-case, Doctrine repository, XML mapping, routes, and Symfony configuration updates
-- Optional Ollama suggestions for entity fields
+- Optional llama server suggestions for entity fields (OpenAI-compatible API on port 11434)
 
 ## Architecture principle
 
@@ -166,33 +166,33 @@ src/Context/Product/
         └── Product.orm.xml
 ```
 
-### Ollama suggestions
+### Llama suggestions
 
-When Ollama is available, the entity flow can suggest fields and types. The defaults are:
+When an OpenAI-compatible llama server is available (e.g. llama.cpp server), the entity flow can suggest fields and types. The defaults are:
 
 - Host: `http://localhost:11434`
-- Model: `qwen2.5-coder:7b`
+- Model: first model served by the server (override with `--llama-model`)
 
 Override the host or model for a command:
 
 ```bash
 create-symfony-api create-entity Product \
-  --ollama-host http://localhost:11434 \
-  --ollama-model qwen2.5-coder:7b
+  --llama-host http://localhost:11434 \
+  --llama-model qwen2.5-coder-7b-instruct
 ```
 
-Disable Ollama suggestions:
+Disable llama suggestions:
 
 ```bash
-create-symfony-api create-entity Product --no-ollama
+create-symfony-api create-entity Product --no-llama
 ```
 
 Environment variables are also supported:
 
 ```bash
-export CREATE_PROJECT_OLLAMA_HOST=http://localhost:11434
-export CREATE_PROJECT_OLLAMA_MODEL=qwen2.5-coder:7b
-export CREATE_PROJECT_OLLAMA_TIMEOUT_MS=120000
+export CREATE_PROJECT_LLAMA_HOST=http://localhost:11434
+export CREATE_PROJECT_LLAMA_MODEL=qwen2.5-coder-7b-instruct
+export CREATE_PROJECT_LLAMA_TIMEOUT_MS=120000
 ```
 
 ## Project structure

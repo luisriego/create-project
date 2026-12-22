@@ -2,7 +2,7 @@ import path from 'node:path';
 import { confirm, input } from '@inquirer/prompts';
 import { generateEntity } from './entity-generator.js';
 import { promptEntityConfig } from './entity-prompts.js';
-import type { EntityPromptOptions } from './entity-ollama-config.js';
+import type { EntityPromptOptions } from './entity-llama-config.js';
 
 export async function runEntityCreationSession(
   projectRoot: string,

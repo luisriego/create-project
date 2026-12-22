@@ -8,21 +8,21 @@ const DATABASE_PRESETS = {
     databaseDriver: 'pdo_pgsql',
     dbHostPort: '5433',
     includePgvectorInit: true,
-    includeOllamaVolume: true,
+    includeLlamaVolume: true,
   },
   postgres: {
     databaseImage: 'postgres:16-alpine',
     databaseDriver: 'pdo_pgsql',
     dbHostPort: '5433',
     includePgvectorInit: false,
-    includeOllamaVolume: false,
+    includeLlamaVolume: false,
   },
   mysql: {
     databaseImage: 'mysql:8.0',
     databaseDriver: 'pdo_mysql',
     dbHostPort: '3306',
     includePgvectorInit: false,
-    includeOllamaVolume: false,
+    includeLlamaVolume: false,
   },
 } as const;
 
@@ -56,7 +56,7 @@ export function buildTemplateContext(config: ProjectConfig): TemplateContext {
     databaseUrl: buildDatabaseUrl(config, dbServiceName),
     dbHostPort: preset.dbHostPort,
     includePgvectorInit: preset.includePgvectorInit,
-    includeOllamaVolume: preset.includeOllamaVolume,
+    includeLlamaVolume: preset.includeLlamaVolume,
     appSecret: randomBytes(16).toString('hex'),
     phpExtraAptPackages: phpPlan.aptPackages,
     phpConfigureCommands: phpPlan.configureCommands,

@@ -1,23 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { resolveOllamaConfig, DEFAULT_OLLAMA_MODEL } from './entity-ollama-config.js';
+import { resolveLlamaConfig, DEFAULT_LLAMA_MODEL } from './entity-llama-config.js';
 import { parseSuggestionResponse, buildSuggestionPrompt } from './entity-suggestions.js';
 
-describe('resolveOllamaConfig', () => {
-  it('usa qwen2.5-coder:7b por defecto', () => {
-    const previous = process.env.CREATE_PROJECT_OLLAMA_MODEL;
-    delete process.env.CREATE_PROJECT_OLLAMA_MODEL;
+describe('resolveLlamaConfig', () => {
+  it('usa el primer modelo servido por defecto (modelo vacío)', () => {
+    const previous = process.env.CREATE_PROJECT_LLAMA_MODEL;
+    delete process.env.CREATE_PROJECT_LLAMA_MODEL;
 
-    expect(resolveOllamaConfig().model).toBe(DEFAULT_OLLAMA_MODEL);
+    expect(resolveLlamaConfig().model).toBe(DEFAULT_LLAMA_MODEL);
+    expect(DEFAULT_LLAMA_MODEL).toBe('');
 
     if (previous) {
-      process.env.CREATE_PROJECT_OLLAMA_MODEL = previous;
+      process.env.CREATE_PROJECT_LLAMA_MODEL = previous;
     }
   });
 
   it('prioriza flag sobre env', () => {
-    process.env.CREATE_PROJECT_OLLAMA_MODEL = 'from-env';
-    expect(resolveOllamaConfig({ ollamaModel: 'qwen3.6:35b-a3b' }).model).toBe('qwen3.6:35b-a3b');
-    delete process.env.CREATE_PROJECT_OLLAMA_MODEL;
+    process.env.CREATE_PROJECT_LLAMA_MODEL = 'from-env';
+    expect(resolveLlamaConfig({ llamaModel: 'qwen3.6:35b-a3b' }).model).toBe('qwen3.6:35b-a3b');
+    delete process.env.CREATE_PROJECT_LLAMA_MODEL;
   });
 });
 
@@ -77,7 +78,7 @@ describe('buildSuggestionPrompt', () => {
     expect(prompt).toContain('Never float for currency');
   });
 
-  it('indica a Ollama que no sugiera campos de auditoría inyectados por el generador', () => {
+  it('indica al modelo que no sugiera campos de auditoría inyectados por el generador', () => {
     const prompt = buildSuggestionPrompt('Product');
 
     expect(prompt).toContain('do NOT suggest them in JSON');

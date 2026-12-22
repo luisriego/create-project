@@ -12,7 +12,7 @@ export function isReservedAuditField(field: EntityField): boolean {
   return isReservedAuditFieldName(field.name);
 }
 
-/** Texto para el prompt de Ollama: el generador ya inyecta estos campos. */
+/** Texto para el prompt del servidor llama: el generador ya inyecta estos campos. */
 export function buildAuditFieldsPromptSection(): string {
   return [
     'Audit fields (added automatically by the code generator — do NOT suggest them in JSON):',

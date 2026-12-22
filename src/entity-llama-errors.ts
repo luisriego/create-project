@@ -1,11 +1,11 @@
-import type { OllamaConfig } from './entity-ollama-config.js';
-import { resolveGenerateTimeoutMs } from './entity-ollama-config.js';
+import type { LlamaConfig } from './entity-llama-config.js';
+import { resolveGenerateTimeoutMs } from './entity-llama-config.js';
 
-export function isLargeOllamaModel(model: string): boolean {
+export function isLargeLlamaModel(model: string): boolean {
   return /(?:^|:|\b)(7[0-9]b|3[5-9]b|[4-9][0-9]b|35b|70b|72b)(?:$|:|\b)/i.test(model);
 }
 
-export function describeOllamaFetchError(error: unknown, config: OllamaConfig): string {
+export function describeLlamaFetchError(error: unknown, config: LlamaConfig): string {
   const timeoutMs = resolveGenerateTimeoutMs(config.model);
 
   if (!(error instanceof Error)) {
@@ -19,30 +19,29 @@ export function describeOllamaFetchError(error: unknown, config: OllamaConfig): 
     return [
       `Tiempo de espera agotado (${Math.round(timeoutMs / 1000)}s) con ${config.model}.`,
       'La primera carga de modelos grandes puede tardar mucho.',
-      'Prueba un modelo más pequeño (qwen2.5-coder:7b) o aumenta CREATE_PROJECT_OLLAMA_TIMEOUT_MS.',
+      'Prueba un modelo más pequeño o aumenta CREATE_PROJECT_LLAMA_TIMEOUT_MS.',
     ].join(' ');
   }
 
   if (code === 'ECONNREFUSED') {
-    return `No hay conexión con Ollama en ${config.host}. ¿Está en marcha? (ollama serve)`;
+    return `No hay conexión con el servidor llama en ${config.host}. ¿Está en marcha?`;
   }
 
   if (code === 'ECONNRESET' || code === 'UND_ERR_SOCKET' || code === 'EPIPE') {
     return [
-      `Ollama cerró la conexión durante la generación (${config.model}).`,
-      'Suele indicar falta de RAM/VRAM (OOM) o que Ollama se reinició.',
-      `Prueba en otra terminal: ollama run ${config.model}`,
-      'Si falla ahí también, usa un modelo más pequeño.',
+      `El servidor llama cerró la conexión durante la generación (${config.model}).`,
+      'Suele indicar falta de RAM/VRAM (OOM) o que el servidor se reinició.',
+      'Si falla también desde el navegador, usa un modelo más pequeño.',
     ].join(' ');
   }
 
   if (error.message === 'fetch failed') {
     return [
-      `No se pudo completar la petición a Ollama (${config.model}).`,
+      `No se pudo completar la petición al servidor llama (${config.model}).`,
       code ? `Código: ${code}.` : '',
-      isLargeOllamaModel(config.model)
-        ? 'Modelos ~35B suelen fallar si no hay VRAM suficiente; prueba qwen2.5-coder:7b.'
-        : 'Comprueba que Ollama sigue activo: curl http://localhost:11434/api/tags',
+      isLargeLlamaModel(config.model)
+        ? 'Modelos ~35B suelen fallar si no hay VRAM suficiente; prueba un modelo más pequeño.'
+        : `Comprueba que el servidor sigue activo: curl ${config.host}/v1/models`,
     ]
       .filter(Boolean)
       .join(' ');
@@ -51,7 +50,7 @@ export function describeOllamaFetchError(error: unknown, config: OllamaConfig): 
   return code ? `${error.message} (${code})` : error.message;
 }
 
-export function isRetriableOllamaError(error: unknown): boolean {
+export function isRetriableLlamaError(error: unknown): boolean {
   if (!(error instanceof Error)) {
     return false;
   }

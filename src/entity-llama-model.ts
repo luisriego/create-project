@@ -1,15 +1,15 @@
 import { select } from '@inquirer/prompts';
-import { listOllamaModels, checkOllamaStatus } from './entity-ollama-client.js';
+import { listLlamaModels, checkLlamaStatus } from './entity-llama-client.js';
 import {
-  DEFAULT_OLLAMA_MODEL,
-  resolveOllamaConfig,
+  DEFAULT_LLAMA_MODEL,
+  resolveLlamaConfig,
   type EntityPromptOptions,
-  type OllamaConfig,
-} from './entity-ollama-config.js';
-import { formatLatency, loadOllamaStats } from './entity-ollama-stats.js';
+  type LlamaConfig,
+} from './entity-llama-config.js';
+import { formatLatency, loadLlamaStats } from './entity-llama-stats.js';
 
 export async function formatModelChoiceLabel(model: string): Promise<string> {
-  const stats = await loadOllamaStats();
+  const stats = await loadLlamaStats();
   const entry = stats.models[model];
 
   if (!entry || entry.count <= 0) {
@@ -21,7 +21,7 @@ export async function formatModelChoiceLabel(model: string): Promise<string> {
 }
 
 export async function sortModelsByHistoricalLatency(models: string[]): Promise<string[]> {
-  const stats = await loadOllamaStats();
+  const stats = await loadLlamaStats();
 
   return [...models].sort((left, right) => {
     const leftEntry = stats.models[left];
@@ -40,6 +40,10 @@ export async function sortModelsByHistoricalLatency(models: string[]): Promise<s
 }
 
 function modelIsInstalled(models: string[], requested: string): boolean {
+  if (!requested) {
+    return false;
+  }
+
   return models.some(
     (installed) =>
       installed === requested ||
@@ -48,37 +52,37 @@ function modelIsInstalled(models: string[], requested: string): boolean {
   );
 }
 
-export async function resolveOllamaModelForSuggestions(
+export async function resolveLlamaModelForSuggestions(
   options: EntityPromptOptions = {},
-): Promise<OllamaConfig | null> {
-  if (options.useOllamaSuggestions === false) {
+): Promise<LlamaConfig | null> {
+  if (options.useLlamaSuggestions === false) {
     return null;
   }
 
-  const config = resolveOllamaConfig(options);
+  const config = resolveLlamaConfig(options);
 
-  if (options.ollamaModel) {
-    const status = await checkOllamaStatus(config);
+  if (options.llamaModel) {
+    const status = await checkLlamaStatus(config);
     if (!status.ok) {
       console.log(`\n⚠️  ${status.reason}`);
       console.log('   Continuando con entrada manual.\n');
       return null;
     }
 
-    if (options.useOllamaSuggestions === true) {
-      return { host: config.host, model: options.ollamaModel };
+    if (options.useLlamaSuggestions === true) {
+      return { host: config.host, model: options.llamaModel };
     }
 
     const useFixedModel = await select({
-      message: '¿Sugerir propiedades con Ollama?',
+      message: '¿Sugerir propiedades con el servidor llama?',
       choices: [
         { value: '__none__' as const, name: 'No, entrada manual' },
         {
-          value: options.ollamaModel,
-          name: await formatModelChoiceLabel(options.ollamaModel),
+          value: options.llamaModel,
+          name: await formatModelChoiceLabel(options.llamaModel),
         },
       ],
-      default: options.ollamaModel,
+      default: options.llamaModel,
     });
 
     return useFixedModel === '__none__' ? null : { host: config.host, model: useFixedModel };
@@ -86,17 +90,17 @@ export async function resolveOllamaModelForSuggestions(
 
   let models: string[];
   try {
-    models = await sortModelsByHistoricalLatency(await listOllamaModels(config));
+    models = await sortModelsByHistoricalLatency(await listLlamaModels(config));
   } catch {
     console.log(
-      `\n⚠️  No se pudo conectar con Ollama en ${config.host}. ¿Está en marcha? (ollama serve)`,
+      `\n⚠️  No se pudo conectar con el servidor llama en ${config.host}. ¿Está en marcha?`,
     );
     console.log('   Continuando con entrada manual.\n');
     return null;
   }
 
   if (models.length === 0) {
-    console.log('\n⚠️  Ollama no tiene modelos instalados. Ejecuta: ollama pull qwen2.5-coder:7b\n');
+    console.log('\n⚠️  El servidor llama no tiene modelos cargados. Carga un modelo y reintenta.\n');
     return null;
   }
 
@@ -109,9 +113,9 @@ export async function resolveOllamaModelForSuggestions(
   );
 
   const selected = await select({
-    message: '¿Sugerir propiedades con Ollama? (modelos instalados, ordenados por velocidad histórica)',
+    message: '¿Sugerir propiedades con el servidor llama? (modelos cargados, ordenados por velocidad histórica)',
     choices: [{ value: '__none__' as const, name: 'No, entrada manual' }, ...modelChoices],
-    default: modelIsInstalled(models, DEFAULT_OLLAMA_MODEL) ? DEFAULT_OLLAMA_MODEL : defaultModel,
+    default: modelIsInstalled(models, DEFAULT_LLAMA_MODEL) ? DEFAULT_LLAMA_MODEL : defaultModel,
   });
 
   if (selected === '__none__') {

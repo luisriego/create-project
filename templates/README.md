@@ -35,7 +35,7 @@ Todas las plantillas reciben el contexto de `TemplateContext` (`src/template-con
 | `databaseUrl` | string | URL Doctrine (host = servicio BD) |
 | `dbHostPort` | string | Puerto host BD (`5433` PostgreSQL, `3306` MySQL) |
 | `includePgvectorInit` | boolean | Script init pgvector |
-| `includeOllamaVolume` | boolean | Volumen `ollama_data` (solo pgvector) |
+| `includeLlamaVolume` | boolean | Volumen `llama_data` (solo pgvector) |
 | `appSecret` | string | Secret aleatorio generado |
 
 ## Comandos Make del proyecto generado

@@ -4,24 +4,24 @@ import { Command } from 'commander';
 import { select, confirm, checkbox, input } from '@inquirer/prompts';
 import { generateProject } from './generator.js';
 import { runEntityCreationSession } from './entity-session.js';
-import type { EntityPromptOptions } from './entity-ollama-config.js';
+import type { EntityPromptOptions } from './entity-llama-config.js';
 import { getPhpExtensionChoices } from './php-extensions.js';
 import type { ProjectConfig } from './types.js';
 
 export type { ProjectConfig } from './types.js';
 
-function readOllamaCliOptions(command?: Command): EntityPromptOptions {
+function readLlamaCliOptions(command?: Command): EntityPromptOptions {
   const opts = command?.opts?.() ?? {};
   const options: EntityPromptOptions = {};
 
-  if (typeof opts.ollamaModel === 'string') {
-    options.ollamaModel = opts.ollamaModel;
+  if (typeof opts.llamaModel === 'string') {
+    options.llamaModel = opts.llamaModel;
   }
-  if (typeof opts.ollamaHost === 'string') {
-    options.ollamaHost = opts.ollamaHost;
+  if (typeof opts.llamaHost === 'string') {
+    options.llamaHost = opts.llamaHost;
   }
-  if (opts.noOllama === true) {
-    options.useOllamaSuggestions = false;
+  if (opts.noLlama === true) {
+    options.useLlamaSuggestions = false;
   }
 
   return options;
@@ -37,14 +37,14 @@ program
 program
   .command('create-entity <entity-name>')
   .description('Añade un bounded context hexagonal a un proyecto Symfony existente')
-  .option('--ollama-model <model>', 'Modelo Ollama para sugerir propiedades (default: qwen2.5-coder:7b)')
-  .option('--ollama-host <url>', 'URL de Ollama (default: http://localhost:11434)')
-  .option('--no-ollama', 'No usar sugerencias de Ollama')
+  .option('--llama-model <model>', 'Modelo del servidor llama para sugerir propiedades (default: primer modelo servido)')
+  .option('--llama-host <url>', 'URL del servidor llama (default: http://localhost:11434)')
+  .option('--no-llama', 'No usar sugerencias del servidor llama')
   .action(async (entityName: string, command: Command) => {
     console.log(`\n🧩 Nueva entidad: ${entityName}\n`);
 
     try {
-      await runEntityCreationSession(process.cwd(), readOllamaCliOptions(command), entityName);
+      await runEntityCreationSession(process.cwd(), readLlamaCliOptions(command), entityName);
     } catch (error) {
       console.error('\n❌ Ocurrió un error:', error);
       process.exit(1);
@@ -52,9 +52,9 @@ program
   });
 
 program
-  .option('--ollama-model <model>', 'Modelo Ollama para sugerir propiedades (default: qwen2.5-coder:7b)')
-  .option('--ollama-host <url>', 'URL de Ollama (default: http://localhost:11434)')
-  .option('--no-ollama', 'No usar sugerencias de Ollama')
+  .option('--llama-model <model>', 'Modelo del servidor llama para sugerir propiedades (default: primer modelo servido)')
+  .option('--llama-host <url>', 'URL del servidor llama (default: http://localhost:11434)')
+  .option('--no-llama', 'No usar sugerencias del servidor llama')
   .argument('[project-name]', 'Nombre del directorio para un nuevo proyecto')
   .action(async (projectName: string | undefined, command: Command) => {
     if (!projectName) {
@@ -133,7 +133,7 @@ program
 
         await runEntityCreationSession(
           path.join(process.cwd(), config.projectName),
-          readOllamaCliOptions(command),
+          readLlamaCliOptions(command),
           entityName.trim(),
         );
       } else {

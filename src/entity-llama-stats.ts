@@ -9,16 +9,16 @@ export interface ModelLatencyStats {
   updatedAt: string;
 }
 
-export interface OllamaStatsFile {
+export interface LlamaStatsFile {
   version: 1;
   models: Record<string, ModelLatencyStats>;
 }
 
-export function ollamaStatsFilePath(): string {
-  if (process.env.CREATE_PROJECT_OLLAMA_STATS_FILE) {
-    return process.env.CREATE_PROJECT_OLLAMA_STATS_FILE;
+export function llamaStatsFilePath(): string {
+  if (process.env.CREATE_PROJECT_LLAMA_STATS_FILE) {
+    return process.env.CREATE_PROJECT_LLAMA_STATS_FILE;
   }
-  return path.join(os.homedir(), '.config', 'create-symfony-api', 'ollama-stats.json');
+  return path.join(os.homedir(), '.config', 'create-symfony-api', 'llama-stats.json');
 }
 
 export function formatLatency(ms: number): string {
@@ -34,13 +34,13 @@ export function formatLatency(ms: number): string {
   return seconds > 0 ? `${minutes}m ${seconds}s` : `${minutes}m`;
 }
 
-export async function loadOllamaStats(): Promise<OllamaStatsFile> {
-  const filePath = ollamaStatsFilePath();
+export async function loadLlamaStats(): Promise<LlamaStatsFile> {
+  const filePath = llamaStatsFilePath();
 
   try {
     const data = await fs.readJson(filePath);
     if (data?.version === 1 && data.models && typeof data.models === 'object') {
-      return data as OllamaStatsFile;
+      return data as LlamaStatsFile;
     }
   } catch {
     // archivo ausente o inválido
@@ -50,7 +50,7 @@ export async function loadOllamaStats(): Promise<OllamaStatsFile> {
 }
 
 export async function getAverageLatencyMs(model: string): Promise<number | null> {
-  const stats = await loadOllamaStats();
+  const stats = await loadLlamaStats();
   const entry = stats.models[model];
 
   if (!entry || entry.count <= 0) {
@@ -60,14 +60,14 @@ export async function getAverageLatencyMs(model: string): Promise<number | null>
   return Math.round(entry.totalMs / entry.count);
 }
 
-export async function recordOllamaLatency(
+export async function recordLlamaLatency(
   model: string,
   durationMs: number,
 ): Promise<{ averageMs: number; count: number }> {
-  const filePath = ollamaStatsFilePath();
+  const filePath = llamaStatsFilePath();
   await fs.ensureDir(path.dirname(filePath));
 
-  const stats = await loadOllamaStats();
+  const stats = await loadLlamaStats();
   const previous = stats.models[model] ?? {
     count: 0,
     totalMs: 0,

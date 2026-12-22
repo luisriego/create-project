@@ -46,7 +46,7 @@ start: check-docker install-env ## Start the containers
 	docker network create $(NETWORK) || true
 	U_ID=${UID} docker compose up -d
 
-start-ai: check-docker install-env ## Start containers including Ollama profile
+start-ai: check-docker install-env ## Start containers including llama server profile
 	docker network create $(NETWORK) || true
 	U_ID=${UID} docker compose --profile ai up -d
 

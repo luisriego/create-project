@@ -93,11 +93,12 @@ services:
             $uploadsPath: '%avatar_uploads_path%'
 
 <% } -%>
-<% if (includeOllamaVolume) { -%>
+<% if (includeLlamaVolume) { -%>
     App\Shared\Application\TextGeneratorInterface:
-        class: App\Shared\Infrastructure\Ollama\OllamaTextGenerator
+        class: App\Shared\Infrastructure\Llama\LlamaTextGenerator
         arguments:
-            $ollamaHost: '%env(OLLAMA_HOST)%'
+            $llamaHost: '%env(LLAMA_HOST)%'
+            $llamaModel: '%env(LLAMA_MODEL)%'
             $logger: '@logger'
 
 <% } -%>

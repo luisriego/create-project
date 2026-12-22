@@ -27,6 +27,6 @@ describe('buildTemplateContext', () => {
     expect(context.databaseUrl).toContain('newapp-db:5432');
     expect(context.databaseUrl).toContain('password');
     expect(context.dbHostPort).toBe('5433');
-    expect(context.includeOllamaVolume).toBe(true);
+    expect(context.includeLlamaVolume).toBe(true);
   });
 });

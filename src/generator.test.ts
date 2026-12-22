@@ -133,7 +133,7 @@ describe('generateProject', () => {
     expect(dockerCompose).toContain('api-completa-app:');
     expect(dockerCompose).toContain('pgvector/pgvector:pg16');
     expect(dockerCompose).toContain('api-completa-caddy:');
-    expect(dockerCompose).toContain('ollama_data:');
+    expect(dockerCompose).toContain('llama_data:');
 
     expect(await fs.pathExists(path.join(projectDir, 'docker/postgres/init/01-pgvector.sql'))).toBe(true);
 

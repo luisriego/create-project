@@ -5,10 +5,10 @@ import { afterEach, describe, expect, it } from 'vitest';
 import {
   formatLatency,
   getAverageLatencyMs,
-  loadOllamaStats,
-  ollamaStatsFilePath,
-  recordOllamaLatency,
-} from './entity-ollama-stats.js';
+  loadLlamaStats,
+  llamaStatsFilePath,
+  recordLlamaLatency,
+} from './entity-llama-stats.js';
 
 describe('formatLatency', () => {
   it('formatea milisegundos y segundos', () => {
@@ -18,15 +18,15 @@ describe('formatLatency', () => {
   });
 });
 
-describe('ollama stats persistence', () => {
-  const previousStatsFile = process.env.CREATE_PROJECT_OLLAMA_STATS_FILE;
+describe('llama stats persistence', () => {
+  const previousStatsFile = process.env.CREATE_PROJECT_LLAMA_STATS_FILE;
   let tempDir = '';
 
   afterEach(async () => {
     if (previousStatsFile) {
-      process.env.CREATE_PROJECT_OLLAMA_STATS_FILE = previousStatsFile;
+      process.env.CREATE_PROJECT_LLAMA_STATS_FILE = previousStatsFile;
     } else {
-      delete process.env.CREATE_PROJECT_OLLAMA_STATS_FILE;
+      delete process.env.CREATE_PROJECT_LLAMA_STATS_FILE;
     }
 
     if (tempDir) {
@@ -37,18 +37,18 @@ describe('ollama stats persistence', () => {
 
   it('calcula media acumulada por modelo', async () => {
     tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'create-symfony-api-stats-'));
-    process.env.CREATE_PROJECT_OLLAMA_STATS_FILE = path.join(tempDir, 'ollama-stats.json');
+    process.env.CREATE_PROJECT_LLAMA_STATS_FILE = path.join(tempDir, 'llama-stats.json');
 
-    await recordOllamaLatency('qwen2.5-coder:7b', 20_000);
-    const second = await recordOllamaLatency('qwen2.5-coder:7b', 40_000);
+    await recordLlamaLatency('qwen2.5-coder-7b-instruct', 20_000);
+    const second = await recordLlamaLatency('qwen2.5-coder-7b-instruct', 40_000);
 
     expect(second.count).toBe(2);
     expect(second.averageMs).toBe(30_000);
-    expect(await getAverageLatencyMs('qwen2.5-coder:7b')).toBe(30_000);
+    expect(await getAverageLatencyMs('qwen2.5-coder-7b-instruct')).toBe(30_000);
 
-    const stats = await loadOllamaStats();
+    const stats = await loadLlamaStats();
     expect(stats.version).toBe(1);
-    expect(stats.models['qwen2.5-coder:7b']?.lastMs).toBe(40_000);
-    expect(ollamaStatsFilePath()).toBe(process.env.CREATE_PROJECT_OLLAMA_STATS_FILE);
+    expect(stats.models['qwen2.5-coder-7b-instruct']?.lastMs).toBe(40_000);
+    expect(llamaStatsFilePath()).toBe(process.env.CREATE_PROJECT_LLAMA_STATS_FILE);
   });
 });

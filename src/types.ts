@@ -48,7 +48,7 @@ export interface TemplateContext extends ProjectConfig {
   databaseUrl: string;
   dbHostPort: string;
   includePgvectorInit: boolean;
-  includeOllamaVolume: boolean;
+  includeLlamaVolume: boolean;
   appSecret: string;
   phpExtraAptPackages: string[];
   phpConfigureCommands: string[];

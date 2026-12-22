@@ -1,13 +1,13 @@
 import { confirm, input, select } from '@inquirer/prompts';
-import { fetchFieldSuggestions, getLargeModelLoadingHint } from './entity-ollama-client.js';
-import { type EntityPromptOptions } from './entity-ollama-config.js';
-import { resolveOllamaModelForSuggestions } from './entity-ollama-model.js';
+import { fetchFieldSuggestions, getLargeModelLoadingHint } from './entity-llama-client.js';
+import { type EntityPromptOptions } from './entity-llama-config.js';
+import { resolveLlamaModelForSuggestions } from './entity-llama-model.js';
 import {
   formatLatency,
   getAverageLatencyMs,
-  ollamaStatsFilePath,
-  recordOllamaLatency,
-} from './entity-ollama-stats.js';
+  llamaStatsFilePath,
+  recordLlamaLatency,
+} from './entity-llama-stats.js';
 import { formatFieldSummary, printFieldsSummary } from './entity-field-summary.js';
 import { type FieldSuggestion, suggestionToField } from './entity-suggestions.js';
 import {
@@ -75,12 +75,12 @@ async function loadFieldSuggestions(
 ): Promise<LoadSuggestionsResult> {
   const empty: LoadSuggestionsResult = { suggestions: [], relationHints: [] };
 
-  if (options.useOllamaSuggestions === false) {
+  if (options.useLlamaSuggestions === false) {
     return empty;
   }
 
-  const ollama = await resolveOllamaModelForSuggestions(options);
-  if (!ollama) {
+  const llama = await resolveLlamaModelForSuggestions(options);
+  if (!llama) {
     return empty;
   }
 
@@ -91,11 +91,11 @@ async function loadFieldSuggestions(
     console.log(`\n   Contexto del proyecto: ${otherEntities.join(', ')}`);
   }
 
-  const averageMs = await getAverageLatencyMs(ollama.model);
+  const averageMs = await getAverageLatencyMs(llama.model);
   const averageHint =
     averageMs !== null ? ` (media histórica ~${formatLatency(averageMs)})` : '';
-  process.stdout.write(`\n🤖 Analizando ${entityName} con ${ollama.model}${averageHint}...\n`);
-  const loadingHint = getLargeModelLoadingHint(ollama.model);
+  process.stdout.write(`\n🤖 Analizando ${entityName} con ${llama.model}${averageHint}...\n`);
+  const loadingHint = getLargeModelLoadingHint(llama.model);
   if (loadingHint) {
     process.stdout.write(loadingHint);
   }
@@ -103,15 +103,15 @@ async function loadFieldSuggestions(
   try {
     const { suggestions: rawSuggestions, durationMs } = await fetchFieldSuggestions(
       entityName,
-      ollama,
+      llama,
       existingNames,
     );
-    const stats = await recordOllamaLatency(ollama.model, durationMs);
+    const stats = await recordLlamaLatency(llama.model, durationMs);
 
     console.log(
       `   Respondió en ${formatLatency(durationMs)} · media acumulada ~${formatLatency(stats.averageMs)}`,
     );
-    console.log(`   Referencia guardada en ${ollamaStatsFilePath()}`);
+    console.log(`   Referencia guardada en ${llamaStatsFilePath()}`);
 
     const { suggestions: withoutSelf, skipped: selfSkipped } = filterSelfReferencingSuggestions(
       rawSuggestions,
@@ -152,7 +152,7 @@ async function loadFieldSuggestions(
     return { suggestions, relationHints };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    console.log(`\n⚠️  Error al consultar Ollama: ${message}`);
+    console.log(`\n⚠️  Error al consultar el servidor llama: ${message}`);
     console.log('   Continuando con entrada manual.\n');
     return empty;
   }
@@ -343,7 +343,7 @@ async function promptSingleField(
 
 async function chooseSuggestionMode(count: number): Promise<SuggestionMode> {
   return select({
-    message: `Ollama sugirió ${count} propiedades. ¿Qué hacemos?`,
+    message: `El modelo sugirió ${count} propiedades. ¿Qué hacemos?`,
     choices: [
       { value: 'accept-all' as const, name: 'Usar las sugerencias tal cual' },
       {
@@ -559,7 +559,7 @@ async function promptFields(
       printFieldsSummary(fields, entityName);
       break;
     case 'discard':
-      console.log('   Descartando sugerencias de Ollama. Entrada manual.\n');
+      console.log('   Descartando sugerencias del servidor llama. Entrada manual.\n');
       return promptManualFields(entityName, existing);
     case 'review':
       fields = await reviewSuggestions(entityName, suggestions);

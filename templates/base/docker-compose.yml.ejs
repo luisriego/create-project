@@ -81,19 +81,20 @@ services:
       MP_SMTP_AUTH_ACCEPT_ANY: 1
       MP_SMTP_AUTH_ALLOW_INSECURE: 1
 
-<% if (includeOllamaVolume) { -%>
-  ollama:
-    image: ollama/ollama:latest
-    container_name: ollama
+<% if (includeLlamaVolume) { -%>
+  llama:
+    image: ghcr.io/ggml-org/llama.cpp:server
+    container_name: <%= projectName %>-llama
     profiles: ["ai"]
     restart: unless-stopped
     ports:
       - "11435:11434"
     volumes:
-      - ollama_data:/root/.ollama
+      - llama_data:/models
     networks:
       - <%= networkName %>
-    command: ["serve"]
+    # Mount a GGUF model into the llama_data volume, then adjust --model.
+    command: ["--model", "/models/model.gguf", "--host", "0.0.0.0", "--port", "11434"]
 
 <% } -%>
 <% if (includeCaddy) { -%>
@@ -118,8 +119,8 @@ networks:
 
 volumes:
   database_data:
-<% if (includeOllamaVolume) { -%>
-  ollama_data:
+<% if (includeLlamaVolume) { -%>
+  llama_data:
 <% } -%>
 <% if (includeCaddy) { -%>
   caddy_data:

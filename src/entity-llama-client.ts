@@ -1,26 +1,26 @@
 import { buildSuggestionPrompt, parseSuggestionResponse, type FieldSuggestion } from './entity-suggestions.js';
-import type { OllamaConfig } from './entity-ollama-config.js';
-import { resolveGenerateTimeoutMs } from './entity-ollama-config.js';
-import { describeOllamaFetchError, isLargeOllamaModel, isRetriableOllamaError } from './entity-ollama-errors.js';
+import type { LlamaConfig } from './entity-llama-config.js';
+import { resolveGenerateTimeoutMs } from './entity-llama-config.js';
+import { describeLlamaFetchError, isLargeLlamaModel, isRetriableLlamaError } from './entity-llama-errors.js';
 
-export interface OllamaAvailability {
+export interface LlamaAvailability {
   ok: true;
   model: string;
 }
 
-export interface OllamaUnavailable {
+export interface LlamaUnavailable {
   ok: false;
   reason: string;
 }
 
-export type OllamaStatus = OllamaAvailability | OllamaUnavailable;
+export type LlamaStatus = LlamaAvailability | LlamaUnavailable;
 
-interface TagsResponse {
-  models?: { name: string }[];
+interface ModelsResponse {
+  data?: { id: string }[];
 }
 
-interface GenerateResponse {
-  response?: string;
+interface ChatCompletionResponse {
+  choices?: { message?: { content?: string } }[];
 }
 
 function normalizeBaseUrl(host: string): string {
@@ -40,32 +40,40 @@ function sleep(ms: number): Promise<void> {
   });
 }
 
-export async function listOllamaModels(config: Pick<OllamaConfig, 'host'>): Promise<string[]> {
+export async function listLlamaModels(config: Pick<LlamaConfig, 'host'>): Promise<string[]> {
   const baseUrl = normalizeBaseUrl(config.host);
-  const response = await fetch(`${baseUrl}/api/tags`, {
+  const response = await fetch(`${baseUrl}/v1/models`, {
     signal: AbortSignal.timeout(5000),
   });
 
   if (!response.ok) {
-    throw new Error(`Ollama respondió con HTTP ${response.status}.`);
+    throw new Error(`El servidor llama respondió con HTTP ${response.status}.`);
   }
 
-  const data = (await response.json()) as TagsResponse;
-  return (data.models ?? []).map((item) => item.name).sort((left, right) => left.localeCompare(right));
+  const data = (await response.json()) as ModelsResponse;
+  return (data.data ?? []).map((item) => item.id).sort((left, right) => left.localeCompare(right));
 }
 
-export async function checkOllamaStatus(config: OllamaConfig): Promise<OllamaStatus> {
+export async function checkLlamaStatus(config: LlamaConfig): Promise<LlamaStatus> {
   const baseUrl = normalizeBaseUrl(config.host);
 
   try {
-    const models = await listOllamaModels(config);
+    const models = await listLlamaModels(config);
+
+    if (!config.model) {
+      if (models.length === 0) {
+        return { ok: false, reason: 'El servidor llama no tiene ningún modelo cargado.' };
+      }
+      return { ok: true, model: models[0]! };
+    }
+
     const found = models.some((item) => modelMatches(item, config.model));
 
     if (!found) {
       const available = models.join(', ') || '(ninguno)';
       return {
         ok: false,
-        reason: `Modelo "${config.model}" no encontrado. Disponibles: ${available}. Ejecuta: ollama pull ${config.model}`,
+        reason: `Modelo "${config.model}" no encontrado. Disponibles: ${available}.`,
       };
     }
 
@@ -73,7 +81,7 @@ export async function checkOllamaStatus(config: OllamaConfig): Promise<OllamaSta
   } catch {
     return {
       ok: false,
-      reason: `No se pudo conectar con Ollama en ${baseUrl}. ¿Está en marcha? (ollama serve)`,
+      reason: `No se pudo conectar con el servidor llama en ${baseUrl}. ¿Está en marcha?`,
     };
   }
 }
@@ -85,7 +93,7 @@ export interface FetchSuggestionsResult {
 
 async function requestFieldSuggestions(
   entityName: string,
-  config: OllamaConfig,
+  config: LlamaConfig,
   existingEntityNames: string[],
 ): Promise<FetchSuggestionsResult> {
   const started = performance.now();
@@ -93,31 +101,27 @@ async function requestFieldSuggestions(
   const prompt = buildSuggestionPrompt(entityName, existingEntityNames);
   const timeoutMs = resolveGenerateTimeoutMs(config.model);
 
-  const response = await fetch(`${baseUrl}/api/generate`, {
+  const response = await fetch(`${baseUrl}/v1/chat/completions`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     signal: AbortSignal.timeout(timeoutMs),
     body: JSON.stringify({
       model: config.model,
-      prompt,
+      messages: [{ role: 'user', content: prompt }],
       stream: false,
-      format: 'json',
-      keep_alive: '10m',
-      options: {
-        num_predict: 1024,
-        temperature: 0.2,
-      },
+      temperature: 0.2,
+      max_tokens: 1024,
     }),
   });
 
   if (!response.ok) {
     const body = await response.text().catch(() => '');
     const detail = body ? `: ${body.slice(0, 200)}` : '';
-    throw new Error(`Ollama generate falló con HTTP ${response.status}${detail}`);
+    throw new Error(`El servidor llama falló con HTTP ${response.status}${detail}`);
   }
 
-  const data = (await response.json()) as GenerateResponse;
-  const text = data.response?.trim() ?? '';
+  const data = (await response.json()) as ChatCompletionResponse;
+  const text = data.choices?.[0]?.message?.content?.trim() ?? '';
   const durationMs = Math.round(performance.now() - started);
 
   if (!text) {
@@ -131,7 +135,7 @@ async function requestFieldSuggestions(
 }
 
 export function getLargeModelLoadingHint(model: string): string | null {
-  if (!isLargeOllamaModel(model)) {
+  if (!isLargeLlamaModel(model)) {
     return null;
   }
 
@@ -141,7 +145,7 @@ export function getLargeModelLoadingHint(model: string): string | null {
 
 export async function fetchFieldSuggestions(
   entityName: string,
-  config: OllamaConfig,
+  config: LlamaConfig,
   existingEntityNames: string[] = [],
 ): Promise<FetchSuggestionsResult> {
   let lastError: unknown;
@@ -151,7 +155,7 @@ export async function fetchFieldSuggestions(
       return await requestFieldSuggestions(entityName, config, existingEntityNames);
     } catch (error) {
       lastError = error;
-      if (attempt === 1 && isRetriableOllamaError(error)) {
+      if (attempt === 1 && isRetriableLlamaError(error)) {
         await sleep(2000);
         continue;
       }
@@ -159,5 +163,5 @@ export async function fetchFieldSuggestions(
     }
   }
 
-  throw new Error(describeOllamaFetchError(lastError, config));
+  throw new Error(describeLlamaFetchError(lastError, config));
 }
